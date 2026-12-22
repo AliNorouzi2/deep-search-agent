@@ -91,6 +91,25 @@ class UploadManager:
             "errors": errors,
         }
 
+    def archive(self, file_paths: List[str], conversation_id: str, archive_dir: str = "papers_cache") -> List[str]:
+        """Move the files used by an analysis into papers_cache/<conversation_id>/
+        so follow-up questions can re-read the exact same papers later."""
+        target_dir = Path(archive_dir) / conversation_id
+        target_dir.mkdir(parents=True, exist_ok=True)
+
+        archived = []
+        for p in file_paths:
+            src = Path(p)
+            if not src.exists():
+                continue
+            dest = target_dir / src.name
+            shutil.move(str(src), str(dest))
+            archived.append(str(dest))
+        return archived
+
+    def delete_archive(self, conversation_id: str, archive_dir: str = "papers_cache") -> None:
+        shutil.rmtree(Path(archive_dir) / conversation_id, ignore_errors=True)
+
     def cleanup(self, registry: Dict[str, str]) -> None:
         """Remove the entire upload directory and recreate it empty. Clears the registry."""
         upload_dir = Path(self.upload_dir)
