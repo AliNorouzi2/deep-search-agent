@@ -25,19 +25,20 @@ from session_state_init import init_session_state
 from ui.components import load_css, render_user_message, render_persian, render_scroll_to_bottom_button, render_scroll_to_last_turn_script, render_chat_bar_position_script
 from config import EFFORT_SETTINGS
 
-# Configure Streamlit page
+# Configure Streamlit page U_U
 st.set_page_config(
     page_title="AI Agent Deep search",
     page_icon="🤖",
     layout="wide",
     initial_sidebar_state="expanded",
+   #Created By: Ali Norouzi (summer 2026) :)
 )
 
 logger = setup_logger()
 upload_manager = UploadManager()
 history_store = HistoryStore()
 
-# CSS
+# CSS  (▀̿Ĺ̯▀̿ ̿)
 st.markdown(
     """
     <div style="display: flex; align-items: center; gap: 10px;">
@@ -193,7 +194,7 @@ def main():
 
     st.session_state.scroll_to_turn_id = None
     
-    # Analyse 1...
+    # Analyse 1... <@_@>
     if st.session_state.run_analysis and user_text and not st.session_state.is_analyzing:
         st.session_state.run_analysis = False
 
@@ -211,7 +212,7 @@ def main():
         st.session_state.analysis_boxes = None
         st.rerun()
 
-    # Analyse 2...
+    # Analyse 2... ^_^
     if st.session_state.is_analyzing:
         print("-- Start Analyse...")
         analysis_text = st.session_state.pending_text
@@ -417,7 +418,7 @@ def main():
             )
             history_store.save(st.session_state.history)
 
-            # cleanup
+            # cleanup *.*
             try:
                 upload_manager.cleanup(st.session_state.uploaded_registry)
                 st.session_state.file_paths = []
@@ -435,7 +436,7 @@ def main():
 
     render_chat_bar_position_script()
 
-# Result
+# Result \/.0_0.\/
 def render_conversation():
     for idx, turn in enumerate(st.session_state.conversation):
         st.markdown(f'<div id="turn-{turn["id"]}"></div>', unsafe_allow_html=True)
