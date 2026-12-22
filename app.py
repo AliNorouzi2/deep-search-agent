@@ -102,6 +102,7 @@ def main():
 
                 with col_delete:
                     if st.button("", icon=":material/delete:", key=f"delete_{entry['id']}"):
+                        upload_manager.delete_archive(entry["id"])
                         st.session_state.history = history_store.delete_entry(st.session_state.history, entry["id"])
                         history_store.save(st.session_state.history)
                         time.sleep(0.5)
@@ -228,17 +229,36 @@ def main():
             }
 
             if mode == "follow_up":
-                print(f"[app] Using EXISTING data (follow_up) for: '{analysis_text[:50]}...'")
+                print(f"[app] Re-analyzing the SAME papers (follow_up) for: '{analysis_text[:50]}...'")
                 last_turn = st.session_state.conversation[-1]
                 conversation_snapshot = list(st.session_state.conversation)
+                source_files = list(last_turn.get("source_files", []))
+                old_papers = last_turn.get("papers", [])
+                user_docs_agent = UserDocs()
+                collector_agent = DocumentCollector()
+                effort = EFFORT_SETTINGS[st.session_state.effort_level]
 
                 def run_follow_up():
                     try:
-                        ai_ask_agent = AIAsk()
-                        boxes["analysis_result"]["value"] = ai_ask_agent.respond(
+                        existing = [p for p in source_files if Path(p).exists()]
+                        if not existing:
+                            # Old conversation: re-download the SAME papers by their URLs (no new search)
+                            existing = collector_agent.download_papers(old_papers)
+                        if not existing:
+                            raise FileNotFoundError(
+                                "The original papers are no longer available, so they can't be re-read. "
+                                "Please start a new chat."
+                            )
+
+                        fresh_analyses = user_docs_agent.analyze_pdfs(
+                            existing,
+                            max_tokens=effort["max_tokens"],
+                            max_input_chars=effort["max_input_chars"],
+                            focus=analysis_text,
+                        )
+                        boxes["analysis_result"]["value"] = AIAsk().respond(
                             user_text=analysis_text,
-                            article=last_turn["article"],
-                            individual_summaries=last_turn["result"]["individual_summaries"],
+                            fresh_analyses=fresh_analyses,
                             conversation_history=conversation_snapshot,
                         )
                     except Exception as e:
@@ -276,6 +296,7 @@ def main():
                             agent_file_paths = []
                         
                         boxes["papers"] = papers
+                        boxes["source_files"] = list(user_file_paths) + list(agent_file_paths)
 
                         user_analyses = (
                             user_docs_agent.analyze_pdfs(
@@ -355,6 +376,7 @@ def main():
             if mode == "follow_up":
                 response = boxes["analysis_result"]["value"]
                 last_turn = st.session_state.conversation[-1]
+                turn["source_files"] = last_turn.get("source_files", [])
                 if response["mode"] == "edit":
                     turn["article"] = {
                         "introduction": response["introduction"],
@@ -381,6 +403,7 @@ def main():
             if mode == "new_analysis":
                 conversation_id = str(uuid.uuid4())
                 st.session_state.current_conversation_id = conversation_id
+                turn["source_files"] = upload_manager.archive(boxes.get("source_files", []), conversation_id)
             else:
                 conversation_id = st.session_state.current_conversation_id
 
