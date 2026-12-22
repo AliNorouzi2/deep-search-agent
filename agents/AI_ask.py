@@ -12,14 +12,14 @@ class AIAsk:
         self.model = model
         self.client = OpenAI(base_url=base_url, api_key=api_key)
 
-    def respond(self, user_text: str, article: Dict, individual_summaries: List[Dict], conversation_history: List[Dict]) -> Dict:
+    def respond(self, user_text: str, fresh_analyses: List[Dict], conversation_history: List[Dict]) -> Dict:
         """Respond to a follow-up message using the previous article, document
         summaries, and the full conversation history as context.
         """
-        summaries_text = "\n\n---\n\n".join(
-            f"[{d.get('file_path', 'n/a')}]\n{d.get('summary', '')}"
-            for d in individual_summaries
-            if d.get("summary")
+        docs_text = "\n\n---\n\n".join(
+            f"[{d.get('file_path', 'n/a')}]\n{d.get('analysis', '')}"
+            for d in fresh_analyses
+            if d.get("analysis")
         )
 
         history_text = "\n".join(
@@ -29,11 +29,7 @@ class AIAsk:
         )
 
         context = (
-            f"Original article:\n\n"
-            f"## Introduction\n{article.get('introduction', '')}\n\n"
-            f"## Body\n{article.get('body', '')}\n\n"
-            f"## Conclusion\n{article.get('conclusion', '')}\n\n"
-            f"Source document summaries:\n{summaries_text}\n\n"
+            f"Fresh analysis of the original papers (they were just re-read):\n\n{docs_text}\n\n"
             f"Conversation so far:\n{history_text}"
         )
 
@@ -44,14 +40,12 @@ class AIAsk:
                 {
                     "role": "system",
                     "content": (
-                        "You are a research assistant continuing an ongoing conversation "
-                        "about a previously generated research article. You do NOT have "
-                        "access to the original source PDFs — you ONLY have the article "
-                        "text, document summaries, and the conversation history given "
-                        "below. Use ONLY this given context; do NOT search for new "
-                        "sources, do NOT re-analyze from scratch, do NOT say things like "
-                        "'let me analyze the documents' — you already have everything you "
-                        "need right here.\n\n"
+                        "You are a research assistant continuing an ongoing conversation about papers "
+                        "that were already selected. You have just re-read those papers; their fresh "
+                        "analysis and the conversation history are given below. Use ONLY this given "
+                        "context; do NOT search for new sources and do NOT rely on anything else. "
+                        "If the user asks for an edit, rewrite the FULL article (all three sections) "
+                        "based on the fresh analysis.\n\n"
                         "Pay close attention to the conversation history — the user's new "
                         "message may be a short reply (like 'yes' or 'sure') that only "
                         "makes sense in light of what YOU just asked or said previously.\n\n"
