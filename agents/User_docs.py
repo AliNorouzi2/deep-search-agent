@@ -22,7 +22,7 @@ class UserDocs:
     ):
         self.model = model
         self.client = OpenAI(base_url=base_url, api_key=api_key)
-    def analyze_pdfs(self, file_paths: List[str], max_tokens: int = 2000, max_input_chars: int = 15000) -> List[Dict]:
+    def analyze_pdfs(self, file_paths: List[str], max_tokens: int = 2000, max_input_chars: int = 15000, focus=None) -> List[Dict]:
         """Analyze a list of PDF files one by one.
     
         Each PDF is processed independently; if one file fails, the rest
@@ -33,7 +33,7 @@ class UserDocs:
     
         for file_path in file_paths:
             try:
-                analysis = self._analyze_single_pdf(file_path, max_tokens, max_input_chars)
+                analysis = self._analyze_single_pdf(file_path, max_tokens, max_input_chars, focus)
                 results.append(analysis)
             except Exception as e:
                 logger.error(f"Error analyzing {file_path}: {str(e)}", exc_info=True)
@@ -45,10 +45,10 @@ class UserDocs:
     
         return results
     
-    def _analyze_single_pdf(self, file_path: str, max_tokens: int, max_input_chars: int) -> Dict:
+    def _analyze_single_pdf(self, file_path: str, max_tokens: int, max_input_chars: int, focus=None) -> Dict:
         """Extract text from a single PDF and run analysis on it."""
         text = self._extract_text_from_pdf(file_path)   
-        analysis_result = self._run_analysis(text, max_tokens, max_input_chars)        
+        analysis_result = self._run_analysis(text, max_tokens, max_input_chars, focus)        
     
         return {
             "file_path": file_path,
@@ -62,11 +62,17 @@ class UserDocs:
             text += page.extract_text() or ""
         return text
 
-    def _run_analysis(self, text: str, max_tokens: int = 2000, max_input_chars: int = 15000) -> str:
+    def _run_analysis(self, text: str, max_tokens: int = 2000, max_input_chars: int = 15000, focus=None) -> str:
         """Run a detailed, research-grade analysis on the extracted document text."""
         # Limit input to avoid overwhelming the model with noise from huge books
         # (table of contents, references, index, etc.)
         truncated_text = text[:max_input_chars]
+
+        focus_note = (
+            f"The reader's current question is:\n{focus}\n\n"
+            "Re-read the document with this question in mind: pay special attention "
+            "to the parts that help answer it, while still covering the main content.\n\n"
+            )if focus else ""
 
         response = self.client.chat.completions.create(
             model=self.model,
@@ -94,7 +100,7 @@ class UserDocs:
                 },
                 {
                     "role": "user",
-                    "content": f"Analyze the following document in detail:\n\n{truncated_text}",
+                    "content": f"{focus_note}Analyze the following document in detail:\n\n{truncated_text}",
                 },
             ],
         )
