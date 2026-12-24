@@ -1,0 +1,15 @@
+streamlit>=1.40
+streamlit-option-menu
+streamlit-local-storage
+openai>=1.40
+requests
+python-dotenv
+pypdf
+gTTS
+markdown
+argostranslate
+pandas
+pymupdf>=1.24
+pydantic>=2.5
+# tests
+pytest

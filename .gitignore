@@ -1,0 +1,47 @@
+# Environment variables (contains API keys — never commit this)
+.env
+.env.local
+.env.*.local
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+papers_cache/
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Streamlit
+.streamlit/secrets.toml
+
+# App runtime data
+logs/
+uploads/
+
+# IDE / editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Monitoring database (observability)
+monitoring/
+
+# Document intelligence (structured JSON cache, extracted figures, uploads)
+doc_intel_cache/
+doc_intel_uploads/
